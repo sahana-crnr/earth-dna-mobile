@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../providers/auth_provider.dart';
-import '../../widgets/custom_text_field.dart';
-import '../../widgets/primary_button.dart';
 import '../../widgets/responsive_mobile_frame.dart';
-import '../navigation/main_nav_scaffold.dart';
+import 'entry_screen.dart';
 import 'login_screen.dart';
+import 'widgets/auth_light_theme.dart';
 
+/// Matches Figma `Email — Sign up` (4086:5130): "Your next step starts here.".
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -16,49 +18,44 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
-  final _nameController = TextEditingController();
   final _emailController = TextEditingController();
+  final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _countryController = TextEditingController(text: 'USA');
-  final _zipController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
 
   @override
   void dispose() {
-    _nameController.dispose();
     _emailController.dispose();
+    _usernameController.dispose();
     _passwordController.dispose();
-    _countryController.dispose();
-    _zipController.dispose();
     super.dispose();
   }
 
-  void _handleRegister() async {
+  Future<void> _handleRegister() async {
     if (!_formKey.currentState!.validate()) return;
 
     final auth = Provider.of<AuthProvider>(context, listen: false);
     final success = await auth.register(
-      fullName: _nameController.text.trim(),
+      fullName: _usernameController.text.trim(),
       email: _emailController.text.trim(),
       password: _passwordController.text,
-      country: _countryController.text.trim(),
-      zipCode: _zipController.text.trim(),
+      country: 'USA',
+      zipCode: '',
     );
 
-    if (mounted) {
-      if (success) {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const MainNavScaffold()),
-          (route) => false,
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(auth.errorMessage ?? 'Registration failed'),
-            backgroundColor: AppColors.error,
-          ),
-        );
-      }
+    if (!mounted) return;
+    if (success) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const EntryScreen()),
+        (route) => false,
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(auth.errorMessage ?? 'Registration failed'),
+          backgroundColor: AppColors.error,
+        ),
+      );
     }
   }
 
@@ -67,140 +64,154 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final auth = Provider.of<AuthProvider>(context);
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundDark,
-      body: SafeArea(
-        child: ResponsiveMobileFrame(
-          child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: IconButton(
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                        icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 20),
-                        onPressed: () => Navigator.of(context).pop(),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Create account',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 28,
-                    fontWeight: FontWeight.w800,
-                  ),
+      backgroundColor: AuthLightTokens.bgColor,
+      body: ResponsiveMobileFrame(
+        backgroundColor: AuthLightTokens.bgColor,
+        child: Stack(
+          children: [
+            const Positioned.fill(child: AuthLightBackground()),
+            SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 8,
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Join Earth DNA to scan footwear and track environmental footprint.',
-                  style: TextStyle(
-                    color: AppColors.textDarkSecondary,
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 28),
-
-                CustomTextField(
-                  controller: _nameController,
-                  label: 'Full Name',
-                  hint: 'Jane Doe',
-                  prefixIcon: Icons.person_outline,
-                  validator: (v) =>
-                      v == null || v.trim().isEmpty ? 'Enter your full name' : null,
-                ),
-                const SizedBox(height: 18),
-
-                CustomTextField(
-                  controller: _emailController,
-                  label: 'Email address',
-                  hint: 'jane@example.com',
-                  prefixIcon: Icons.email_outlined,
-                  keyboardType: TextInputType.emailAddress,
-                  validator: (v) =>
-                      v == null || !v.contains('@') ? 'Enter a valid email' : null,
-                ),
-                const SizedBox(height: 18),
-
-                CustomTextField(
-                  controller: _passwordController,
-                  label: 'Password',
-                  hint: 'Min 6 characters',
-                  prefixIcon: Icons.lock_outline,
-                  obscureText: true,
-                  validator: (v) =>
-                      v == null || v.length < 6 ? 'Password must be at least 6 characters' : null,
-                ),
-                const SizedBox(height: 18),
-
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 2,
-                      child: CustomTextField(
-                        controller: _countryController,
-                        label: 'Country',
-                        hint: 'USA',
-                        prefixIcon: Icons.flag_outlined,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      flex: 2,
-                      child: CustomTextField(
-                        controller: _zipController,
-                        label: 'Zip Code',
-                        hint: '10001',
-                        prefixIcon: Icons.map_outlined,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 32),
-
-                PrimaryButton(
-                  text: 'Create Account',
-                  isLoading: auth.isLoading,
-                  onPressed: _handleRegister,
-                ),
-                const SizedBox(height: 24),
-
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text(
-                      'Already have an account? ',
-                      style: TextStyle(color: AppColors.textDarkSecondary, fontSize: 14),
-                    ),
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.of(context).pushReplacement(
-                          MaterialPageRoute(builder: (_) => const LoginScreen()),
-                        );
-                      },
-                      child: const Text(
-                        'Sign In',
-                        style: TextStyle(
-                          color: AppColors.primaryGreen,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const AuthBackButton(),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Your next step\nstarts here.',
+                        style: GoogleFonts.instrumentSans(
+                          fontSize: 40,
+                          fontWeight: FontWeight.w400,
+                          height: 1.05,
+                          letterSpacing: -0.44,
+                          color: AuthLightTokens.titleText,
                         ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 10),
+                      Text(
+                        'Join a community giving shoes a second life.',
+                        style: GoogleFonts.urbanist(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                          color: AuthLightTokens.bodyText,
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+
+                      AuthPillTextField(
+                        controller: _emailController,
+                        label: 'Email',
+                        hint: 'Enter your email',
+                        keyboardType: TextInputType.emailAddress,
+                        validator: (v) => v == null || !v.contains('@')
+                            ? 'Enter a valid email'
+                            : null,
+                      ),
+                      const SizedBox(height: 16),
+
+                      AuthPillTextField(
+                        controller: _usernameController,
+                        label: 'Username',
+                        hint: 'Choose a username',
+                        validator: (v) => v == null || v.trim().isEmpty
+                            ? 'Choose a username'
+                            : null,
+                      ),
+                      const SizedBox(height: 16),
+
+                      AuthPillTextField(
+                        controller: _passwordController,
+                        label: 'Password',
+                        hint: 'Create a password',
+                        isPassword: true,
+                        validator: (v) => v == null || v.length < 8
+                            ? 'Password must be at least 8 characters'
+                            : null,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Use at least 8 characters, with a number and a symbol.',
+                        style: GoogleFonts.urbanist(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w500,
+                          color: AuthLightTokens.mutedText,
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+
+                      AuthPrimaryLimeButton(
+                        text: 'Create account',
+                        isLoading: auth.isLoading,
+                        onPressed: _handleRegister,
+                      ),
+                      const SizedBox(height: 20),
+
+                      Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Already have an account? ',
+                                style: GoogleFonts.urbanist(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                  color: AuthLightTokens.mutedText,
+                                ),
+                              ),
+                              GestureDetector(
+                                onTap: () {
+                                  Navigator.of(context).pushReplacement(
+                                    MaterialPageRoute(
+                                      builder: (_) => const LoginScreen(),
+                                    ),
+                                  );
+                                },
+                                child: Text(
+                                  'Sign in',
+                                  style: GoogleFonts.urbanist(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: AuthLightTokens.linkGreen,
+                                    decoration: TextDecoration.underline,
+                                    decorationColor: AuthLightTokens.linkGreen,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+
+                      Center(
+                        child: Text(
+                          'By creating an account, you agree to our\nTerms of Service and Privacy Policy.',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.urbanist(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            height: 1.4,
+                            color: AuthLightTokens.mutedText,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 20),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
-    ),
-  );
+    );
+  }
 }
-}
-

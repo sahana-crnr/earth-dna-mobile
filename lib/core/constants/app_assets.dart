@@ -75,6 +75,28 @@ class AppAssets {
   static const String ftue5SoleSaverBadge =
       'assets/images/figma/ftue5_sole_saver_badge.png';
 
+  // Redesigned Onboarding Assets (FTUE v5)
+  static const String onboarding1Shoe =
+      'assets/images/figma/onboarding1_shoe.png';
+  static const String onboarding2Shoe =
+      'assets/images/figma/onboarding2_shoe.png';
+  static const String onboarding4Badge =
+      'assets/images/figma/onboarding4_badge.png';
+  static const String onboarding4Avatar1 =
+      'assets/images/figma/onboarding4_avatar1.png';
+  static const String onboarding4Avatar2 =
+      'assets/images/figma/onboarding4_avatar2.png';
+  static const String onboarding4Avatar3 =
+      'assets/images/figma/onboarding4_avatar3.png';
+  static const String onboarding4Avatar4 =
+      'assets/images/figma/onboarding4_avatar4.png';
+  static const String onboarding4Avatar5 =
+      'assets/images/figma/onboarding4_avatar5.png';
+  static const String onboarding4AvatarsGroup =
+      'assets/images/figma/onboarding4_avatars_group.png';
+  static const String authHightopShoe =
+      'assets/images/figma/auth_hightop_shoe.png';
+
   // Video Assets (Set to asset path if an mp4 file is added to assets/videos/)
   static const String? earthOrbitVideo = null;
 
