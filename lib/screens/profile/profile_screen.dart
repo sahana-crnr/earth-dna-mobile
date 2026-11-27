@@ -7,6 +7,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/shoes_provider.dart';
 import '../../widgets/responsive_mobile_frame.dart';
 import 'settings_screen.dart';
+import 'settings_subscreens.dart';
 
 /// Matches Figma `Profile` (4086:2731).
 class ProfileScreen extends StatelessWidget {
