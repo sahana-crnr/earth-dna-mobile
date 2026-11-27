@@ -19,10 +19,30 @@ class ProfileScreen extends StatelessWidget {
     final shoes = Provider.of<ShoesProvider>(context);
     final userName = (auth.currentUser?.fullName.isNotEmpty == true)
         ? auth.currentUser!.fullName
-        : 'John Doe';
+        : (auth.isAuthenticated ? 'Sole Saver' : 'Guest Healer');
 
-    final pairCount = shoes.shoes.isNotEmpty ? shoes.shoes.length : 6;
+    final shoeList = shoes.shoes;
+    final pairCount = shoes.summary?.pairsScanned ?? shoeList.length;
+    final resoldCount = shoeList
+        .where((s) => s.actionTaken.toLowerCase().contains('res'))
+        .length;
+    final donatedCount = shoeList
+        .where((s) => s.actionTaken.toLowerCase().contains('donat'))
+        .length;
+    final recycledCount = shoeList
+        .where((s) => s.actionTaken.toLowerCase().contains('recycl'))
+        .length;
+    final repairedCount = shoeList
+        .where((s) => s.actionTaken.toLowerCase().contains('repair'))
+        .length;
+
+    final actionTotal =
+        resoldCount + donatedCount + recycledCount + repairedCount;
+    final xp = (pairCount * 100) + (actionTotal * 75);
+    final badgeProgress = pairCount.clamp(0, 10);
+    final remainingToNext = (10 - badgeProgress).clamp(0, 10);
     final milesExtended = pairCount * 200;
+    final estimatedResale = shoes.summary?.totalResaleValue ?? 0;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF6F7FB),
@@ -122,7 +142,9 @@ class ProfileScreen extends StatelessWidget {
                                         ),
                                       ),
                                       child: Text(
-                                        'Contributor',
+                                        auth.isAuthenticated
+                                            ? 'Contributor'
+                                            : 'Guest',
                                         style: GoogleFonts.urbanist(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
@@ -143,7 +165,7 @@ class ProfileScreen extends StatelessWidget {
                                         ),
                                       ),
                                       child: Text(
-                                        '825 XP',
+                                        '$xp XP',
                                         style: GoogleFonts.urbanist(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
@@ -219,7 +241,7 @@ class ProfileScreen extends StatelessWidget {
                                         spacing: 4,
                                         runSpacing: 4,
                                         children: List.generate(10, (i) {
-                                          final filled = i < 6;
+                                          final filled = i < badgeProgress;
                                           return Container(
                                             width: 18,
                                             height: 18,
@@ -243,7 +265,9 @@ class ProfileScreen extends StatelessWidget {
                                       ),
                                       const SizedBox(height: 8),
                                       Text(
-                                        '4 more to unlock next badge',
+                                        remainingToNext == 0
+                                            ? 'Next badge unlocked!'
+                                            : '$remainingToNext more to unlock next badge',
                                         style: GoogleFonts.urbanist(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w500,
@@ -266,17 +290,23 @@ class ProfileScreen extends StatelessWidget {
                             const SizedBox(height: 16),
                             Row(
                               children: [
-                                _ChampionStatTile(count: '3', label: 'Resold'),
-                                const SizedBox(width: 8),
-                                _ChampionStatTile(count: '2', label: 'Donated'),
+                                _ChampionStatTile(
+                                  count: '$resoldCount',
+                                  label: 'Resold',
+                                ),
                                 const SizedBox(width: 8),
                                 _ChampionStatTile(
-                                  count: '1',
+                                  count: '$donatedCount',
+                                  label: 'Donated',
+                                ),
+                                const SizedBox(width: 8),
+                                _ChampionStatTile(
+                                  count: '$recycledCount',
                                   label: 'Recycled',
                                 ),
                                 const SizedBox(width: 8),
                                 _ChampionStatTile(
-                                  count: '0',
+                                  count: '$repairedCount',
                                   label: 'Repaired',
                                 ),
                               ],
@@ -331,10 +361,10 @@ class ProfileScreen extends StatelessWidget {
                               height: 1,
                               color: Color(0xFFF0F2F7),
                             ),
-                            const _ImpactRow(
+                            _ImpactRow(
                               icon: Icons.payments_outlined,
-                              label: 'Earned from resale',
-                              value: '\$90',
+                              label: 'Est. resale value',
+                              value: '\$$estimatedResale',
                               unit: '',
                             ),
                           ],

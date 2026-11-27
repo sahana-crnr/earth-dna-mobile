@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_assets.dart';
+import '../../core/services/user_preferences_service.dart';
 import '../../providers/auth_provider.dart';
 import 'settings_widgets.dart';
 
@@ -18,8 +19,10 @@ class EditProfileScreen extends StatefulWidget {
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
   late final TextEditingController _nameController;
-  late final TextEditingController _usernameController;
+  late final TextEditingController _countryController;
+  late final TextEditingController _zipController;
   late final TextEditingController _emailController;
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -28,7 +31,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _nameController = TextEditingController(
       text: user?.fullName.isNotEmpty == true ? user!.fullName : 'John Doe',
     );
-    _usernameController = TextEditingController(text: 'johndoe88');
+    _countryController = TextEditingController(
+      text: user?.country?.isNotEmpty == true ? user!.country! : 'USA',
+    );
+    _zipController = TextEditingController(text: user?.zipCode ?? '');
     _emailController = TextEditingController(
       text: user?.email.isNotEmpty == true ? user!.email : 'john.doe@email.com',
     );
@@ -37,9 +43,33 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   void dispose() {
     _nameController.dispose();
-    _usernameController.dispose();
+    _countryController.dispose();
+    _zipController.dispose();
     _emailController.dispose();
     super.dispose();
+  }
+
+  Future<void> _saveProfile() async {
+    if (_isSaving) return;
+    setState(() => _isSaving = true);
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    final ok = await auth.updateProfile(
+      fullName: _nameController.text.trim(),
+      country: _countryController.text.trim(),
+      zipCode: _zipController.text.trim(),
+    );
+    if (!mounted) return;
+    setState(() => _isSaving = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? 'Personal info updated'
+              : (auth.errorMessage ?? 'Could not update profile'),
+        ),
+      ),
+    );
+    if (ok) Navigator.of(context).pop();
   }
 
   @override
@@ -47,14 +77,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return SettingsPageScaffold(
       title: 'Personal Info',
       bottomBar: SettingsLimeButton(
-        label: 'Save Changes',
-        trailingIcon: Icons.chevron_right_rounded,
-        onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Personal info updated')),
-          );
-          Navigator.of(context).pop();
-        },
+        label: _isSaving ? 'Saving...' : 'Save Changes',
+        trailingIcon: _isSaving ? null : Icons.chevron_right_rounded,
+        onPressed: _saveProfile,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -97,10 +122,24 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               hint: 'Enter your full name',
             ),
             const SizedBox(height: 16),
-            SettingsLabeledField(
-              label: 'Username',
-              controller: _usernameController,
-              hint: 'Choose a username',
+            Row(
+              children: [
+                Expanded(
+                  child: SettingsLabeledField(
+                    label: 'Country',
+                    controller: _countryController,
+                    hint: 'USA',
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: SettingsLabeledField(
+                    label: 'ZIP Code',
+                    controller: _zipController,
+                    hint: '02139',
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             SettingsLabeledField(
@@ -229,21 +268,27 @@ class AddressesScreen extends StatefulWidget {
 }
 
 class _AddressesScreenState extends State<AddressesScreen> {
-  final List<({String label, String line1, String line2, IconData icon})>
-      _addresses = [
-    (
-      label: 'Home',
-      line1: '42 Prospect Street',
-      line2: 'Cambridge, MA 02139',
-      icon: Icons.home_rounded,
-    ),
-    (
-      label: 'Work',
-      line1: '82 Mercer St, Floor 3',
-      line2: 'New York, NY 10012',
-      icon: Icons.store_rounded,
-    ),
-  ];
+  List<SavedAddress> _addresses = List.of(
+    UserPreferencesService.defaultAddresses,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAddresses();
+  }
+
+  Future<void> _loadAddresses() async {
+    final loaded = await UserPreferencesService.getAddresses();
+    if (mounted) setState(() => _addresses = loaded);
+  }
+
+  IconData _iconForLabel(String label) {
+    final l = label.toLowerCase();
+    if (l.contains('home')) return Icons.home_rounded;
+    if (l.contains('work')) return Icons.store_rounded;
+    return Icons.location_on_rounded;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -290,7 +335,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
-                        addr.icon,
+                        _iconForLabel(addr.label),
                         size: 18,
                         color: SettingsTokens.darkText,
                       ),
@@ -352,13 +397,15 @@ class _AddressesScreenState extends State<AddressesScreen> {
                   );
                   if (result != null) {
                     setState(() {
-                      _addresses.add((
-                        label: result.label,
-                        line1: result.line1,
-                        line2: result.line2,
-                        icon: Icons.location_on_rounded,
-                      ));
+                      _addresses.add(
+                        SavedAddress(
+                          label: result.label,
+                          line1: result.line1,
+                          line2: result.line2,
+                        ),
+                      );
                     });
+                    await UserPreferencesService.saveAddresses(_addresses);
                   }
                 },
                 child: Row(
@@ -1597,11 +1644,27 @@ class ConnectedAccountsScreen extends StatefulWidget {
 }
 
 class _ConnectedAccountsScreenState extends State<ConnectedAccountsScreen> {
-  final Map<String, bool> _connected = {
+  Map<String, bool> _connected = {
     'Ebay': true,
     'Poshmark': false,
     'Depop': false,
   };
+
+  @override
+  void initState() {
+    super.initState();
+    _loadConnected();
+  }
+
+  Future<void> _loadConnected() async {
+    final loaded = await UserPreferencesService.getConnectedAccounts();
+    if (mounted) setState(() => _connected = loaded);
+  }
+
+  Future<void> _toggleAccount(String key, bool value) async {
+    setState(() => _connected[key] = value);
+    await UserPreferencesService.saveConnectedAccounts(_connected);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1662,9 +1725,7 @@ class _ConnectedAccountsScreenState extends State<ConnectedAccountsScreen> {
                                   borderRadius: BorderRadius.circular(100),
                                 ),
                               ),
-                              onPressed: () => setState(
-                                () => _connected[entry.key] = false,
-                              ),
+                              onPressed: () => _toggleAccount(entry.key, false),
                               child: Text(
                                 'Disconnect',
                                 style: GoogleFonts.urbanist(
@@ -1682,9 +1743,7 @@ class _ConnectedAccountsScreenState extends State<ConnectedAccountsScreen> {
                                   borderRadius: BorderRadius.circular(100),
                                 ),
                               ),
-                              onPressed: () => setState(
-                                () => _connected[entry.key] = true,
-                              ),
+                              onPressed: () => _toggleAccount(entry.key, true),
                               child: Text(
                                 'Connect',
                                 style: GoogleFonts.urbanist(
