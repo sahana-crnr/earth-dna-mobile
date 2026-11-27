@@ -96,6 +96,12 @@ class AppAssets {
       'assets/images/figma/onboarding4_avatars_group.png';
   static const String authHightopShoe =
       'assets/images/figma/auth_hightop_shoe.png';
+  static const String profileBadge3 =
+      'assets/images/figma/profile_badge_3.png';
+  static const String profileBadge5 =
+      'assets/images/figma/profile_badge_11.png';
+  static const String profileBadge10 =
+      'assets/images/figma/profile_badge_10.png';
 
   // Video Assets (Set to asset path if an mp4 file is added to assets/videos/)
   static const String? earthOrbitVideo = null;

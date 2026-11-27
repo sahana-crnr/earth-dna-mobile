@@ -13,6 +13,7 @@ import '../../widgets/condition_badge.dart';
 import '../auth/login_screen.dart';
 import '../auth/register_screen.dart';
 import '../donation/donation_flow_sheet.dart';
+import '../profile/profile_screen.dart';
 import '../scan/camera_capture_screen.dart';
 import '../shoes/shoe_profile_screen.dart';
 
@@ -75,7 +76,13 @@ class HomeDashboardScreen extends StatelessWidget {
                           button: true,
                           label: 'User profile and account settings',
                           child: GestureDetector(
-                            onTap: () => _showProfileModal(context, authProvider),
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const ProfileScreen(),
+                                ),
+                              );
+                            },
                             child: Container(
                               width: 44,
                               height: 44,

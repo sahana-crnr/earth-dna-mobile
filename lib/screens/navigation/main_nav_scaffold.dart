@@ -318,7 +318,7 @@ class _MainNavScaffoldState extends State<MainNavScaffold> {
                               child: _buildNavItem(
                                 2,
                                 AppAssets.navMarketplace,
-                                'Marketplace',
+                                'Discover',
                               ),
                             ),
                           ],
@@ -384,8 +384,15 @@ class _MainNavScaffoldState extends State<MainNavScaffold> {
         },
         behavior: HitTestBehavior.opaque,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+          constraints: const BoxConstraints(minHeight: 52),
+          margin: const EdgeInsets.all(4),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? const Color(0xFFF1F3F7)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(28),
+          ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,

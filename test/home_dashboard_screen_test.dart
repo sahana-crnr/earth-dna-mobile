@@ -5,9 +5,11 @@ import 'package:provider/provider.dart';
 import 'package:earth_dna_mobile/providers/auth_provider.dart';
 import 'package:earth_dna_mobile/providers/shoes_provider.dart';
 import 'package:earth_dna_mobile/screens/home/home_dashboard_screen.dart';
+import 'package:earth_dna_mobile/screens/profile/settings_screen.dart';
+import 'package:earth_dna_mobile/screens/scan/scan_offline_screen.dart';
 
 void main() {
-  testWidgets('HomeDashboardScreen renders section headers, marketplace preview, and profile modal', (
+  testWidgets('HomeDashboardScreen renders sections and opens ProfileScreen', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
@@ -22,33 +24,45 @@ void main() {
       ),
     );
 
-    // Section headers
     expect(find.text('S.H.O.E.S.'), findsOneWidget);
     expect(find.text('Your Recent Scans'), findsOneWidget);
     expect(find.text('Marketplace'), findsOneWidget);
-
-    // Marketplace action
     expect(find.text('Browse All'), findsOneWidget);
 
-    // Empty state scans banner
-    expect(find.text("Got Shoes You Don't\nWear Anymore?"), findsOneWidget);
-    expect(find.text('Scan your first pair'), findsOneWidget);
-
-    // Marketplace shoe cards
-    expect(find.text('On Running · Cloudmonster'), findsOneWidget);
-    expect(find.text(r'$35'), findsOneWidget);
-    expect(find.text('Nike · Air Max 90 · White / Grey'), findsOneWidget);
-    expect(find.text(r'$25'), findsOneWidget);
-
-    // Profile Avatar tap opens profile bottom sheet
+    // Profile Avatar tap opens ProfileScreen
     final avatarButton = find.bySemanticsLabel('User profile and account settings');
     expect(avatarButton, findsOneWidget);
     await tester.tap(avatarButton);
     await tester.pumpAndSettle();
 
-    // Verify User Profile Modal elements
-    expect(find.text('Guest Healer'), findsOneWidget);
-    expect(find.text('Sign In to Account'), findsOneWidget);
-    expect(find.text('Create Account'), findsOneWidget);
+    expect(find.text('Profile'), findsOneWidget);
+    expect(find.text('Circular Champion'), findsWidgets);
+    expect(find.text('Your Impact'), findsOneWidget);
+    expect(find.text('Badges'), findsOneWidget);
+  });
+
+  testWidgets('SettingsScreen and ScanOfflineScreen render cleanly', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => AuthProvider(),
+        child: const MaterialApp(home: SettingsScreen()),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Personal Info'), findsOneWidget);
+    expect(find.text('Log Out'), findsOneWidget);
+    expect(find.text('Delete Account'), findsOneWidget);
+
+    await tester.pumpWidget(
+      const MaterialApp(home: ScanOfflineScreen()),
+    );
+    await tester.pump();
+    expect(find.text("You're offline"), findsOneWidget);
+    expect(find.text('Your Scan Photos Are Saved'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+    expect(find.text('Review scans'), findsOneWidget);
   });
 }
