@@ -102,6 +102,8 @@ class AppAssets {
       'assets/images/figma/profile_badge_11.png';
   static const String profileBadge10 =
       'assets/images/figma/profile_badge_10.png';
+  static const String profileBadge25 =
+      'assets/images/figma/profile_badge_25.png';
 
   // Video Assets (Set to asset path if an mp4 file is added to assets/videos/)
   static const String? earthOrbitVideo = null;

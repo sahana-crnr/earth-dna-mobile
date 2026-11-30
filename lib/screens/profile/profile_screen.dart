@@ -33,33 +33,49 @@ class _BadgeSpec {
 const List<_BadgeSpec> _kProfileBadges = [
   _BadgeSpec(
     title: 'Sole Saver',
-    description: 'Scan or keep your first pair of shoes in circulation.',
+    description: 'Your First Step Toward A More Circular Future!',
     requiredPairs: 1,
     asset: AppAssets.onboarding4Badge,
     fallbackNumber: '1',
   ),
   _BadgeSpec(
     title: 'Second Life Hero',
-    description: 'Give 3 pairs a documented second life.',
+    description: 'Three Pairs, Three New Possibilities!',
     requiredPairs: 3,
     asset: AppAssets.profileBadge3,
     fallbackNumber: '3',
   ),
   _BadgeSpec(
     title: 'Circular Champion',
-    description: 'Keep 5 pairs out of landfills through reuse or recycling.',
+    description: "You're Making Circular Choices A Habit!",
     requiredPairs: 5,
     asset: AppAssets.profileBadge5,
     fallbackNumber: '5',
   ),
   _BadgeSpec(
     title: 'Sole Legend',
-    description: 'Reach 10 pairs tracked in your circular footprint.',
+    description: 'Ten Pairs, Ten Steps Toward A Better Future!',
     requiredPairs: 10,
     asset: AppAssets.profileBadge10,
     fallbackNumber: '10',
   ),
+  _BadgeSpec(
+    title: 'Planet Pioneer',
+    description: 'Your Circular Journey Is Making A Difference!',
+    requiredPairs: 25,
+    asset: AppAssets.profileBadge25,
+    fallbackNumber: '25',
+  ),
 ];
+
+({String label, Color color})? _reputationTagForXp(int xp) {
+  if (xp < 100) return null;
+  if (xp < 300) return (label: 'Contributor', color: const Color(0xFF155E75));
+  if (xp < 700) return (label: 'Rising Star', color: const Color(0xFFB4690E));
+  if (xp < 1500) return (label: 'Experienced', color: const Color(0xFFC2410C));
+  if (xp < 3000) return (label: 'Veteran', color: const Color(0xFF3730A3));
+  return (label: 'Sole Legend', color: const Color(0xFFBE1875));
+}
 
 /// Matches Figma `Profile` (4086:2731) wired to live AuthProvider & ShoesProvider.
 class ProfileScreen extends StatelessWidget {
@@ -90,7 +106,14 @@ class ProfileScreen extends StatelessWidget {
 
     final actionTotal =
         resoldCount + donatedCount + recycledCount + repairedCount;
+    final completedPathways = [
+      resoldCount > 0,
+      donatedCount > 0,
+      recycledCount > 0,
+      repairedCount > 0,
+    ].where((e) => e).length;
     final xp = (pairCount * 100) + (actionTotal * 75);
+    final repTag = _reputationTagForXp(xp);
     final badgeProgress = pairCount.clamp(0, 10);
     final remainingToNext = (10 - badgeProgress).clamp(0, 10);
     final milesExtended = pairCount * 200;
@@ -104,18 +127,21 @@ class ProfileScreen extends StatelessWidget {
         )
         .toList();
 
+    final topInset = (MediaQuery.paddingOf(context).top - 14).clamp(8.0, 34.0);
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: const Color(0xFFF6F7FB),
         body: SafeArea(
+          top: false,
           child: ResponsiveMobileFrame(
             backgroundColor: const Color(0xFFF6F7FB),
             child: Column(
               children: [
                 // AppBar: Back, Profile, Settings
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+                  padding: EdgeInsets.fromLTRB(8, topInset, 8, 4),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -192,29 +218,51 @@ class ProfileScreen extends StatelessWidget {
                                   const SizedBox(height: 4),
                                   Row(
                                     children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 3,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFF1B696B),
-                                          borderRadius: BorderRadius.circular(
-                                            999,
+                                      if (!auth.isAuthenticated) ...[
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF64748B),
+                                            borderRadius: BorderRadius.circular(
+                                              999,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            'Guest',
+                                            style: GoogleFonts.urbanist(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              color: Colors.white,
+                                            ),
                                           ),
                                         ),
-                                        child: Text(
-                                          auth.isAuthenticated
-                                              ? 'Contributor'
-                                              : 'Guest',
-                                          style: GoogleFonts.urbanist(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
-                                            color: Colors.white,
+                                        const SizedBox(width: 8),
+                                      ] else if (repTag != null) ...[
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: repTag.color,
+                                            borderRadius: BorderRadius.circular(
+                                              999,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            repTag.label,
+                                            style: GoogleFonts.urbanist(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              color: Colors.white,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                      const SizedBox(width: 8),
+                                        const SizedBox(width: 8),
+                                      ],
                                       Container(
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 10,
@@ -449,8 +497,10 @@ class ProfileScreen extends StatelessWidget {
                             InkWell(
                               onTap: () => Navigator.of(context).push(
                                 MaterialPageRoute(
-                                  builder: (_) =>
-                                      AllBadgesScreen(pairCount: pairCount),
+                                  builder: (_) => AllBadgesScreen(
+                                    pairCount: pairCount,
+                                    completedPathways: completedPathways,
+                                  ),
                                 ),
                               ),
                               borderRadius: BorderRadius.circular(8),
@@ -485,13 +535,15 @@ class ProfileScreen extends StatelessWidget {
                         // 4 Badges Row
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: _kProfileBadges.map((b) {
+                          children: _kProfileBadges.take(4).map((b) {
                             final unlocked = pairCount >= b.requiredPairs;
                             return GestureDetector(
                               onTap: () => Navigator.of(context).push(
                                 MaterialPageRoute(
-                                  builder: (_) =>
-                                      AllBadgesScreen(pairCount: pairCount),
+                                  builder: (_) => AllBadgesScreen(
+                                    pairCount: pairCount,
+                                    completedPathways: completedPathways,
+                                  ),
                                 ),
                               ),
                               child: _BadgeItem(
@@ -636,117 +688,235 @@ class ProfileScreen extends StatelessWidget {
 /// Full Badges screen opened from `View All >` or tapping any badge.
 class AllBadgesScreen extends StatelessWidget {
   final int pairCount;
+  final int completedPathways;
 
-  const AllBadgesScreen({super.key, required this.pairCount});
+  const AllBadgesScreen({
+    super.key,
+    required this.pairCount,
+    this.completedPathways = 0,
+  });
 
-  @override
-  Widget build(BuildContext context) {
-    return SettingsPageScaffold(
-      title: 'Badges',
-      body: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        itemCount: _kProfileBadges.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 12),
-        itemBuilder: (ctx, i) {
-          final b = _kProfileBadges[i];
-          final unlocked = pairCount >= b.requiredPairs;
-          final progress = (pairCount / b.requiredPairs).clamp(0.0, 1.0);
-          return Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Row(
+  Widget _sectionHeader(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 10),
+      child: Text(
+        title,
+        style: GoogleFonts.instrumentSans(
+          fontSize: 18,
+          fontWeight: FontWeight.w600,
+          color: const Color(0xFF181C21),
+        ),
+      ),
+    );
+  }
+
+  Widget _badgeCard({
+    required Widget icon,
+    required String title,
+    required String description,
+    required bool unlocked,
+    required double progress,
+    required String progressLabel,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        children: [
+          icon,
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _BadgeItem(
-                  asset: b.asset,
-                  label: '',
-                  isLocked: !unlocked,
-                  fallbackNumber: b.fallbackNumber,
-                  showLabel: false,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              b.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.urbanist(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                                color: const Color(0xFF181C21),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: unlocked
-                                  ? const Color(0xFFDCF2BB)
-                                  : const Color(0xFFECEEF1),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              unlocked ? 'Unlocked' : 'Locked',
-                              style: GoogleFonts.urbanist(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: unlocked
-                                    ? const Color(0xFF284210)
-                                    : const Color(0xFF505468),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        b.description,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.urbanist(
-                          fontSize: 13,
-                          color: const Color(0xFF505468),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF181C21),
                         ),
                       ),
-                      const SizedBox(height: 10),
-                      ClipRRect(
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: unlocked
+                            ? const Color(0xFFDCF2BB)
+                            : const Color(0xFFECEEF1),
                         borderRadius: BorderRadius.circular(999),
-                        child: LinearProgressIndicator(
-                          value: progress,
-                          minHeight: 6,
-                          backgroundColor: const Color(0xFFECEEF1),
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            unlocked
-                                ? const Color(0xFF7AB52D)
-                                : const Color(0xFF434AEF),
-                          ),
+                      ),
+                      child: Text(
+                        unlocked ? 'Unlocked' : 'Locked',
+                        style: GoogleFonts.urbanist(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: unlocked
+                              ? const Color(0xFF284210)
+                              : const Color(0xFF505468),
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${pairCount.clamp(0, b.requiredPairs)} / ${b.requiredPairs} pairs',
-                        style: GoogleFonts.spaceGrotesk(
-                          fontSize: 11.5,
-                          color: const Color(0xFF606478),
-                        ),
-                      ),
-                    ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  description,
+                  style: GoogleFonts.urbanist(
+                    fontSize: 13,
+                    color: const Color(0xFF505468),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 6,
+                    backgroundColor: const Color(0xFFECEEF1),
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      unlocked
+                          ? const Color(0xFF7AB52D)
+                          : const Color(0xFF434AEF),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  progressLabel,
+                  style: GoogleFonts.spaceGrotesk(
+                    fontSize: 11.5,
+                    color: const Color(0xFF606478),
                   ),
                 ),
               ],
             ),
-          );
-        },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _iconPill(IconData icon, bool unlocked) {
+    return Opacity(
+      opacity: unlocked ? 1.0 : 0.45,
+      child: Container(
+        width: 56,
+        height: 56,
+        decoration: BoxDecoration(
+          color: unlocked ? const Color(0xFFDCF2BB) : const Color(0xFFECEEF1),
+          shape: BoxShape.circle,
+        ),
+        child: Icon(
+          icon,
+          size: 26,
+          color: unlocked ? const Color(0xFF284210) : const Color(0xFF505468),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const pathwaySpecs = [
+      (
+        'Circular Explorer',
+        'Complete Actions Across 3 Different Circular Pathways',
+        3,
+        Icons.explore_outlined,
+      ),
+      (
+        'Full Circle',
+        'Complete All 4 Circular Pathways (Donate, Resell, Repair, Recycle)',
+        4,
+        Icons.autorenew_rounded,
+      ),
+    ];
+
+    const communitySpecs = [
+      (
+        'First Voice',
+        'Publish Your First Community Post',
+        1,
+        Icons.forum_outlined,
+      ),
+      (
+        'Treasure Hunter',
+        'Complete Your First Secondhand Marketplace Purchase',
+        1,
+        Icons.shopping_bag_outlined,
+      ),
+      (
+        'Community Builder',
+        'Invite 3 Friends Who Join The Community',
+        3,
+        Icons.group_add_outlined,
+      ),
+      (
+        'Trailblazer',
+        'Participate In Your First Community Initiative Or Challenge',
+        1,
+        Icons.flag_outlined,
+      ),
+    ];
+
+    return SettingsPageScaffold(
+      title: 'Badges',
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          _sectionHeader('Circular Milestones'),
+          for (final b in _kProfileBadges)
+            _badgeCard(
+              icon: _BadgeItem(
+                asset: b.asset,
+                label: '',
+                isLocked: pairCount < b.requiredPairs,
+                fallbackNumber: b.fallbackNumber,
+                showLabel: false,
+              ),
+              title: b.title,
+              description: b.description,
+              unlocked: pairCount >= b.requiredPairs,
+              progress: (pairCount / b.requiredPairs).clamp(0.0, 1.0),
+              progressLabel:
+                  '${pairCount.clamp(0, b.requiredPairs)} / ${b.requiredPairs} ${b.requiredPairs == 1 ? 'pair' : 'pairs'}',
+            ),
+          _sectionHeader('Pathway Achievements'),
+          for (final p in pathwaySpecs)
+            _badgeCard(
+              icon: _iconPill(p.$4, completedPathways >= p.$3),
+              title: p.$1,
+              description: p.$2,
+              unlocked: completedPathways >= p.$3,
+              progress: (completedPathways / p.$3).clamp(0.0, 1.0),
+              progressLabel:
+                  '${completedPathways.clamp(0, p.$3)} / ${p.$3} pathways',
+            ),
+          _sectionHeader('Community & Marketplace'),
+          for (final c in communitySpecs)
+            _badgeCard(
+              icon: _iconPill(c.$4, false),
+              title: c.$1,
+              description: c.$2,
+              unlocked: false,
+              progress: 0.0,
+              progressLabel: '0 / ${c.$3} completed',
+            ),
+        ],
       ),
     );
   }
@@ -880,25 +1050,21 @@ class _BadgeItem extends StatelessWidget {
       width: 70,
       height: 70,
       fit: BoxFit.contain,
-      errorBuilder: (_, _, _) => Container(
-        width: 66,
-        height: 66,
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF2E5AA7), Color(0xFF1A3A73)],
-          ),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0xFFD8BE94), width: 2.5),
-        ),
-        child: Center(
-          child: Text(
-            fallbackNumber ?? '★',
-            style: GoogleFonts.instrumentSans(
-              fontSize: 24,
-              fontWeight: FontWeight.w700,
-              color: const Color(0xFFFDEDD8),
+      errorBuilder: (_, _, _) => SizedBox(
+        width: 70,
+        height: 70,
+        child: CustomPaint(
+          painter: _HexBadgePainter(),
+          child: Align(
+            alignment: const Alignment(0, -0.58),
+            child: Text(
+              fallbackNumber ?? '3',
+              style: GoogleFonts.instrumentSans(
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+                height: 1,
+              ),
             ),
           ),
         ),
@@ -1048,4 +1214,86 @@ class _RealListingCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _HexBadgePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    Path hexPath(double inset) {
+      final cx = w / 2;
+      final cy = h / 2;
+      final rx = (w / 2) - inset;
+      final ry = (h / 2) - inset;
+      return Path()
+        ..moveTo(cx, cy - ry)
+        ..lineTo(cx + rx * 0.866, cy - ry * 0.5)
+        ..lineTo(cx + rx * 0.866, cy + ry * 0.5)
+        ..lineTo(cx, cy + ry)
+        ..lineTo(cx - rx * 0.866, cy + ry * 0.5)
+        ..lineTo(cx - rx * 0.866, cy - ry * 0.5)
+        ..close();
+    }
+
+    final outer = hexPath(2);
+    final inner = hexPath(6);
+
+    // Outer gold border
+    canvas.drawPath(
+      outer,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFEBD7B0), Color(0xFFB8965E)],
+        ).createShader(Rect.fromLTWH(0, 0, w, h)),
+    );
+
+    // Inner blue gradient fill
+    canvas.save();
+    canvas.clipPath(inner);
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, w, h),
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF4772B8), Color(0xFF1A3A73)],
+        ).createShader(Rect.fromLTWH(0, 0, w, h)),
+    );
+
+    // Winding road path matching Figma Badge 3
+    final road = Path()
+      ..moveTo(w * 0.14, h * 0.96)
+      ..cubicTo(w * 0.25, h * 0.72, w * 0.78, h * 0.74, w * 0.60, h * 0.54)
+      ..cubicTo(w * 0.50, h * 0.44, w * 0.42, h * 0.48, w * 0.46, h * 0.36)
+      ..lineTo(w * 0.54, h * 0.36)
+      ..cubicTo(w * 0.52, h * 0.46, w * 0.65, h * 0.46, w * 0.76, h * 0.56)
+      ..cubicTo(w * 0.94, h * 0.74, w * 0.52, h * 0.84, w * 0.54, h * 0.98)
+      ..close();
+    canvas.drawPath(
+      road,
+      Paint()..color = Colors.white.withValues(alpha: 0.78),
+    );
+
+    // Small sparkles
+    final starPaint = Paint()..color = Colors.white.withValues(alpha: 0.85);
+    canvas.drawCircle(Offset(w * 0.70, h * 0.42), 1.8, starPaint);
+    canvas.drawCircle(Offset(w * 0.30, h * 0.52), 1.3, starPaint);
+    canvas.restore();
+
+    // Crisp inner rim
+    canvas.drawPath(
+      inner,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = const Color(0xFF142A54),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

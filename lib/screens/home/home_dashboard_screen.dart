@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
@@ -31,23 +32,28 @@ class HomeDashboardScreen extends StatelessWidget {
     final authProvider = Provider.of<AuthProvider>(context);
     final user = authProvider.currentUser;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFFAFAFA),
-      body: SafeArea(
-        child: Center(
-          child: SizedBox(
-            width: MediaQuery.of(context).size.width.clamp(0.0, 430.0),
-            child: RefreshIndicator(
-              onRefresh: () => shoesProvider.fetchShoesAndSummary(),
-              color: AppColors.primaryGreenDark,
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.only(
-                  left: 20,
-                  right: 20,
-                  top: 12,
-                  bottom: 110,
-                ),
+    final topInset = (MediaQuery.paddingOf(context).top - 22).clamp(12.0, 28.0);
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFFAFAFA),
+        body: SafeArea(
+          top: false,
+          child: Center(
+            child: SizedBox(
+              width: MediaQuery.of(context).size.width.clamp(0.0, 430.0),
+              child: RefreshIndicator(
+                onRefresh: () => shoesProvider.fetchShoesAndSummary(),
+                color: AppColors.primaryGreenDark,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.only(
+                    left: 20,
+                    right: 20,
+                    top: topInset,
+                    bottom: 110,
+                  ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -60,7 +66,7 @@ class HomeDashboardScreen extends StatelessWidget {
                             'S.H.O.E.S.',
                             style: GoogleFonts.instrumentSans(
                               color: AppColors.textLightPrimary,
-                              fontSize: 28,
+                              fontSize: 26,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 0.0,
                             ),
@@ -81,8 +87,8 @@ class HomeDashboardScreen extends StatelessWidget {
                               );
                             },
                             child: Container(
-                              width: 44,
-                              height: 44,
+                              width: 40,
+                              height: 40,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: const Color(0xFFE2E8F0),
@@ -111,7 +117,7 @@ class HomeDashboardScreen extends StatelessWidget {
                                           : 'G',
                                       style: const TextStyle(
                                         fontWeight: FontWeight.w800,
-                                        fontSize: 18,
+                                        fontSize: 16,
                                         color: Color(0xFF2D2C72),
                                       ),
                                     ),
@@ -123,7 +129,7 @@ class HomeDashboardScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 16),
 
                     // 4 Action Icons: Repair, Donate, Recycle, Resale (Figma PNG assets)
                     FittedBox(
@@ -146,7 +152,7 @@ class HomeDashboardScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 20),
 
                 // "Your Recent Scans" Section Header
                 _buildSectionHeader(
@@ -319,7 +325,8 @@ class HomeDashboardScreen extends StatelessWidget {
       ),
     ),
   ),
-);
+    ),
+    );
   }
 
 

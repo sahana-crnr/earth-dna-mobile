@@ -79,75 +79,76 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       title: 'Personal Info',
       bottomBar: SettingsLimeButton(
         label: _isSaving ? 'Saving...' : 'Save Changes',
-        trailingIcon: _isSaving ? null : Icons.chevron_right_rounded,
         onPressed: _saveProfile,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ClipOval(
-              child: Image.asset(
-                AppAssets.avatar,
-                width: 96,
-                height: 96,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Container(
-                  width: 96,
-                  height: 96,
-                  color: const Color(0xFFE2E8F0),
-                  child: const Icon(Icons.person, size: 42),
-                ),
+            Center(
+              child: Column(
+                children: [
+                  ClipOval(
+                    child: Image.asset(
+                      AppAssets.avatar,
+                      width: 96,
+                      height: 96,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => Container(
+                        width: 96,
+                        height: 96,
+                        color: const Color(0xFFE2E8F0),
+                        child: const Icon(Icons.person, size: 42),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Photo picker opened')),
+                      );
+                    },
+                    child: Text(
+                      'Change Photo',
+                      style: GoogleFonts.urbanist(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: SettingsTokens.greenAccent,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 10),
-            TextButton(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Photo picker opened')),
-                );
-              },
-              child: Text(
-                'Change Photo',
-                style: GoogleFonts.urbanist(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: SettingsTokens.greenAccent,
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             SettingsLabeledField(
-              label: 'Full Name',
+              label: 'FULL NAME',
               controller: _nameController,
               hint: 'Enter your full name',
             ),
             const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: SettingsLabeledField(
-                    label: 'Country',
-                    controller: _countryController,
-                    hint: 'USA',
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: SettingsLabeledField(
-                    label: 'ZIP Code',
-                    controller: _zipController,
-                    hint: '02139',
-                  ),
-                ),
-              ],
+            SettingsLabeledField(
+              label: 'ZIPCODE (OPTIONAL)',
+              controller: _zipController,
+              hint: '11100',
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Helps Us Recommend Nearby Donation And Recycling Options.',
+              style: GoogleFonts.urbanist(
+                fontSize: 12,
+                color: SettingsTokens.bodyText,
+              ),
             ),
             const SizedBox(height: 16),
             SettingsLabeledField(
-              label: 'Email Address',
+              label: 'EMAIL',
               controller: _emailController,
               hint: 'john.doe@email.com',
-              trailingLabel: GestureDetector(
+              readOnly: true,
+              suffix: GestureDetector(
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (_) => ChangeEmailScreen(
@@ -158,7 +159,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 child: Text(
                   'Change',
                   style: GoogleFonts.urbanist(
-                    fontSize: 13.5,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: SettingsTokens.greenAccent,
                   ),
@@ -193,10 +194,9 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
   @override
   Widget build(BuildContext context) {
     return SettingsPageScaffold(
-      title: 'Change email address',
+      title: 'Change Email Address',
       bottomBar: SettingsLimeButton(
         label: 'Send verification email',
-        trailingIcon: Icons.chevron_right_rounded,
         onPressed: () {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Verification email sent')),
@@ -228,9 +228,9 @@ class _ChangeEmailScreenState extends State<ChangeEmailScreen> {
             ),
             const SizedBox(height: 24),
             SettingsLabeledField(
-              label: 'New email address',
+              label: 'NEW EMAIL ADDRESS',
               controller: _newEmailController,
-              hint: 'Enter your new email address',
+              hint: 'Enter new email address',
             ),
             const SizedBox(height: 24),
             Text(
@@ -495,24 +495,23 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const labels = ['Home', 'Work', 'Custom'];
+    const labels = ['Home', 'Custom'];
     return SettingsPageScaffold(
       title: 'Add New Address',
       bottomBar: SettingsLimeButton(
         label: 'Save address',
-        trailingIcon: Icons.chevron_right_rounded,
         onPressed: () {
-          final label = _selectedType == 2 &&
+          final label = _selectedType == 1 &&
                   _customLabelController.text.trim().isNotEmpty
               ? _customLabelController.text.trim()
               : labels[_selectedType];
           final street = _streetController.text.trim().isNotEmpty
               ? _streetController.text.trim()
-              : '120 Newbury Street';
+              : '42 Prospect Street';
           final cityState =
-              '${_cityController.text.trim().isNotEmpty ? _cityController.text.trim() : 'Boston'}, '
+              '${_cityController.text.trim().isNotEmpty ? _cityController.text.trim() : 'Cambridge'}, '
               '${_stateController.text.trim().isNotEmpty ? _stateController.text.trim() : 'MA'} '
-              '${_zipController.text.trim().isNotEmpty ? _zipController.text.trim() : '02116'}';
+              '${_zipController.text.trim().isNotEmpty ? _zipController.text.trim() : '02139'}';
           Navigator.of(context).pop((
             label: label,
             line1: street,
@@ -526,7 +525,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Address details',
+              'Address Details',
               style: GoogleFonts.urbanist(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
@@ -543,15 +542,15 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
             ),
             const SizedBox(height: 16),
             SettingsLabeledField(
-              label: 'Street Address',
+              label: 'Street address',
               controller: _streetController,
-              hint: '123 Main Street',
+              hint: '42 Prospect Street',
             ),
             const SizedBox(height: 12),
             SettingsLabeledField(
-              label: 'Apt, Suite, Floor (Optional)',
+              label: 'Apartment, suite, etc. (optional)',
               controller: _aptController,
-              hint: 'Apt 4B',
+              hint: 'Add apartment or suite',
             ),
             const SizedBox(height: 12),
             SettingsLabeledField(
@@ -572,7 +571,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: SettingsLabeledField(
-                    label: 'ZIP Code',
+                    label: 'ZIP code',
                     controller: _zipController,
                     hint: '02139',
                   ),
@@ -581,7 +580,7 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
             ),
             const SizedBox(height: 20),
             Text(
-              'Save as',
+              'Save As',
               style: GoogleFonts.urbanist(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
@@ -590,53 +589,28 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
             ),
             const SizedBox(height: 10),
             Row(
-              children: List.generate(labels.length, (i) {
-                final selected = _selectedType == i;
-                return Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(right: i < 2 ? 8 : 0),
-                    child: InkWell(
-                      onTap: () => setState(() => _selectedType = i),
-                      borderRadius: BorderRadius.circular(999),
-                      child: Container(
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: selected
-                              ? const Color(0xFFF5FBEA)
-                              : Colors.white,
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: selected
-                                ? SettingsTokens.toggleGreen
-                                : const Color(0xFFE5E8F0),
-                          ),
-                        ),
-                        child: Center(
-                          child: Text(
-                            labels[i],
-                            style: GoogleFonts.urbanist(
-                              fontSize: 14,
-                              fontWeight: selected
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
-                              color: selected
-                                  ? const Color(0xFF19290A)
-                                  : SettingsTokens.darkText,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              }),
+              children: [
+                _addressChip(
+                  label: 'Home',
+                  icon: Icons.home_rounded,
+                  selected: _selectedType == 0,
+                  onTap: () => setState(() => _selectedType = 0),
+                ),
+                const SizedBox(width: 10),
+                _addressChip(
+                  label: 'Custom',
+                  icon: Icons.add_rounded,
+                  selected: _selectedType == 1,
+                  onTap: () => setState(() => _selectedType = 1),
+                ),
+              ],
             ),
-            if (_selectedType == 2) ...[
+            if (_selectedType == 1) ...[
               const SizedBox(height: 14),
               SettingsLabeledField(
-                label: 'Custom Label',
+                label: 'Custom address label',
                 controller: _customLabelController,
-                hint: 'e.g. Studio',
+                hint: "Parents' house",
               ),
               const SizedBox(height: 6),
               Text(
@@ -647,6 +621,54 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
                 ),
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _addressChip({
+    required String label,
+    required IconData icon,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFFF5FBEA) : Colors.white,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: selected
+                ? SettingsTokens.toggleGreen
+                : const Color(0xFFE5E8F0),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 18,
+              color: selected
+                  ? const Color(0xFF19290A)
+                  : SettingsTokens.darkText,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: GoogleFonts.urbanist(
+                fontSize: 14,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                color: selected
+                    ? const Color(0xFF19290A)
+                    : SettingsTokens.darkText,
+              ),
+            ),
           ],
         ),
       ),
@@ -1468,10 +1490,10 @@ class NotificationsScreen extends StatefulWidget {
 class _NotificationsScreenState extends State<NotificationsScreen> {
   bool _pickups = true;
   bool _marketplace = true;
-  bool _scanUpdates = true;
+  bool _priceDrops = false;
   bool _badges = true;
   bool _emailReceipts = true;
-  bool _emailCommunity = false;
+  bool _earthDnaNews = true;
 
   @override
   void initState() {
@@ -1485,10 +1507,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     setState(() {
       _pickups = prefs['pickups'] ?? true;
       _marketplace = prefs['marketplace'] ?? true;
-      _scanUpdates = prefs['scan_updates'] ?? true;
+      _priceDrops = prefs['price_drops'] ?? false;
       _badges = prefs['badges'] ?? true;
       _emailReceipts = prefs['email_receipts'] ?? true;
-      _emailCommunity = prefs['email_community'] ?? false;
+      _earthDnaNews = prefs['earthdna_news'] ?? true;
     });
   }
 
@@ -1497,10 +1519,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     await UserPreferencesService.saveNotificationPrefs({
       'pickups': _pickups,
       'marketplace': _marketplace,
-      'scan_updates': _scanUpdates,
+      'price_drops': _priceDrops,
       'badges': _badges,
       'email_receipts': _emailReceipts,
-      'email_community': _emailCommunity,
+      'earthdna_news': _earthDnaNews,
     });
   }
 
@@ -1530,28 +1552,28 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 children: [
                   _toggleRow(
                     'Pickups & Drop-offs',
-                    'Reminders for scheduled shoe pickups',
+                    'Scheduling, driver updates and confirmations',
                     _pickups,
                     (v) => _updatePref(() => _pickups = v),
                   ),
                   const Divider(height: 1, color: Color(0xFFF0F2F7)),
                   _toggleRow(
                     'Marketplace Activity',
-                    'Offers, sales, and shipping updates',
+                    'Offers, messages and sold listings',
                     _marketplace,
                     (v) => _updatePref(() => _marketplace = v),
                   ),
                   const Divider(height: 1, color: Color(0xFFF0F2F7)),
                   _toggleRow(
-                    'Scan & ShoeDNA Updates',
-                    'When shoe identification finishes',
-                    _scanUpdates,
-                    (v) => _updatePref(() => _scanUpdates = v),
+                    'Price Drops',
+                    'Shoes you saved in Marketplace',
+                    _priceDrops,
+                    (v) => _updatePref(() => _priceDrops = v),
                   ),
                   const Divider(height: 1, color: Color(0xFFF0F2F7)),
                   _toggleRow(
-                    'Badges & Milestones',
-                    'Circularity achievements and XP',
+                    'Badges & Impact',
+                    'New badges and Ambassador milestones',
                     _badges,
                     (v) => _updatePref(() => _badges = v),
                   ),
@@ -1576,16 +1598,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 children: [
                   _toggleRow(
                     'Receipts',
-                    'Donation confirmations & payout summaries',
+                    'Donation and tax receipts',
                     _emailReceipts,
                     (v) => _updatePref(() => _emailReceipts = v),
                   ),
                   const Divider(height: 1, color: Color(0xFFF0F2F7)),
                   _toggleRow(
-                    'Community & Tips',
-                    'Monthly sustainability impact stories',
-                    _emailCommunity,
-                    (v) => _updatePref(() => _emailCommunity = v),
+                    'EarthDNA News',
+                    'Initiatives and community updates',
+                    _earthDnaNews,
+                    (v) => _updatePref(() => _earthDnaNews = v),
                   ),
                 ],
               ),
@@ -1644,18 +1666,22 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     (
       'How ShoeDNA™ scanning works',
       'Take clear photos of your shoes from the recommended angles. ShoeDNA™ identifies the brand, model, materials, and condition to suggest repair, resale, donation, or recycling.',
+      Icons.qr_code_scanner_rounded,
     ),
     (
-      'Condition grading & resale estimates',
-      'Condition is graded based on upper wear, outsole tread, and midsole creasing. Resale estimates reflect recent secondary market listings for comparable condition.',
-    ),
-    (
-      'Scheduling a donation pickup',
+      'Donation pickups',
       'Choose Donate from a shoe profile or the Home quick actions, select a partner organization, and confirm your saved pickup address.',
+      Icons.local_shipping_outlined,
     ),
     (
-      'Payouts & tax receipts',
+      'Selling on Marketplace',
+      'List your shoes from your Shoe Profile with recommended resale pricing and track buyer offers and shipping updates.',
+      Icons.local_offer_outlined,
+    ),
+    (
+      'Payouts & fees',
       'Completed resale payouts appear in Payouts once your payout method is linked. Tax receipts for eligible 501(c)(3) donations are stored in Tax Documents.',
+      Icons.credit_card_outlined,
     ),
   ];
 
@@ -1788,6 +1814,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: const Color(0xFFE5E8F0)),
               ),
               child: Row(
                 children: [
@@ -1802,19 +1829,22 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                       controller: _searchController,
                       onChanged: (v) => setState(() => _query = v),
                       style: GoogleFonts.urbanist(
-                        fontSize: 16,
+                        fontSize: 15.5,
                         fontWeight: FontWeight.w500,
                         color: SettingsTokens.darkText,
                       ),
                       decoration: InputDecoration(
                         hintText: 'Search help articles',
                         hintStyle: GoogleFonts.urbanist(
-                          fontSize: 16,
+                          fontSize: 15.5,
                           fontWeight: FontWeight.w500,
                           color: const Color(0xFF707985),
                         ),
                         border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
                         isDense: true,
+                        contentPadding: EdgeInsets.zero,
                       ),
                     ),
                   ),
@@ -1857,6 +1887,11 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                         return Column(
                           children: [
                             ListTile(
+                              leading: Icon(
+                                article.$3,
+                                size: 20,
+                                color: SettingsTokens.darkText,
+                              ),
                               title: Text(
                                 article.$1,
                                 style: GoogleFonts.urbanist(
@@ -1900,7 +1935,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 onTap: () => _showSupportDialog(isIssueReport: false),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
                         width: 42,
@@ -1910,35 +1946,28 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
-                          Icons.chat_bubble_outline_rounded,
+                          Icons.mail_outline_rounded,
                           size: 20,
                           color: SettingsTokens.greenAccent,
                         ),
                       ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Chat With Us',
-                              style: GoogleFonts.urbanist(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color: SettingsTokens.darkText,
-                              ),
-                            ),
-                            Text(
-                              'Typical reply in a few minutes',
-                              style: GoogleFonts.urbanist(
-                                fontSize: 13.5,
-                                color: SettingsTokens.bodyText,
-                              ),
-                            ),
-                          ],
+                      const SizedBox(height: 12),
+                      Text(
+                        'Email Support',
+                        style: GoogleFonts.urbanist(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: SettingsTokens.darkText,
                         ),
                       ),
-                      const Icon(Icons.chevron_right_rounded),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Replies within 1 business day',
+                        style: GoogleFonts.urbanist(
+                          fontSize: 13.5,
+                          color: SettingsTokens.bodyText,
+                        ),
+                      ),
                     ],
                   ),
                 ),

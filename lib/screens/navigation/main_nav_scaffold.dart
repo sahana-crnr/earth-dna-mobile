@@ -317,8 +317,9 @@ class _MainNavScaffoldState extends State<MainNavScaffold> {
                             Expanded(
                               child: _buildNavItem(
                                 2,
-                                AppAssets.navMarketplace,
+                                null,
                                 'Discover',
+                                iconData: Icons.language_rounded,
                               ),
                             ),
                           ],
@@ -371,8 +372,16 @@ class _MainNavScaffoldState extends State<MainNavScaffold> {
     );
   }
 
-  Widget _buildNavItem(int index, String svgPath, String label) {
+  Widget _buildNavItem(
+    int index,
+    String? svgPath,
+    String label, {
+    IconData? iconData,
+  }) {
     final isSelected = _currentIndex == index;
+    final iconColor = isSelected
+        ? AppColors.textLightPrimary
+        : AppColors.textLightMuted;
     return Semantics(
       button: true,
       selected: isSelected,
@@ -397,14 +406,19 @@ class _MainNavScaffoldState extends State<MainNavScaffold> {
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
-              AppAssets.svg(
-                svgPath,
-                color: isSelected
-                    ? AppColors.textLightPrimary
-                    : AppColors.textLightMuted,
-                width: 24,
-                height: 24,
-              ),
+              if (svgPath != null)
+                AppAssets.svg(
+                  svgPath,
+                  color: iconColor,
+                  width: 24,
+                  height: 24,
+                )
+              else
+                Icon(
+                  iconData ?? Icons.language_rounded,
+                  color: iconColor,
+                  size: 24,
+                ),
               const SizedBox(height: 3),
               FittedBox(
                 fit: BoxFit.scaleDown,
@@ -434,7 +448,7 @@ class _MainNavScaffoldState extends State<MainNavScaffold> {
         title: Padding(
           padding: const EdgeInsets.only(left: 4),
           child: Text(
-            'Marketplace',
+            'Discover',
             style: GoogleFonts.instrumentSans(
               fontSize: 24,
               fontWeight: FontWeight.w700,
@@ -461,11 +475,11 @@ class _MainNavScaffoldState extends State<MainNavScaffold> {
                   color: AppColors.primaryGreenLight,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.storefront_outlined, size: 32, color: Color(0xFF1E392A)),
+                child: const Icon(Icons.language_rounded, size: 32, color: Color(0xFF1E392A)),
               ),
               const SizedBox(height: 20),
               Text(
-                'Marketplace',
+                'Discover',
                 style: GoogleFonts.urbanist(
                   fontSize: 20,
                   fontWeight: FontWeight.w700,

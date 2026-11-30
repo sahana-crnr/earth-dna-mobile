@@ -30,24 +30,30 @@ class SettingsPageScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final topInset = (MediaQuery.paddingOf(context).top - 14).clamp(8.0, 34.0);
     return Scaffold(
       backgroundColor: SettingsTokens.bgColor,
       body: SafeArea(
+        top: false,
         child: ResponsiveMobileFrame(
           backgroundColor: SettingsTokens.bgColor,
           child: Column(
             children: [
-              // Header (430x68): < Back | Title | X Close
-              SizedBox(
-                height: 64,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+              // Header: < Back | Title
+              Padding(
+                padding: EdgeInsets.fromLTRB(8, topInset, 8, 4),
+                child: SizedBox(
+                  height: 48,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      _HeaderCircleButton(
-                        icon: Icons.chevron_left_rounded,
-                        onTap: () => Navigator.of(context).pop(),
+                      IconButton(
+                        icon: const Icon(
+                          Icons.chevron_left_rounded,
+                          size: 28,
+                          color: SettingsTokens.titleColor,
+                        ),
+                        onPressed: () => Navigator.of(context).pop(),
                       ),
                       Flexible(
                         child: Text(
@@ -61,10 +67,7 @@ class SettingsPageScaffold extends StatelessWidget {
                           ),
                         ),
                       ),
-                      _HeaderCircleButton(
-                        icon: Icons.close_rounded,
-                        onTap: () => Navigator.of(context).pop(),
-                      ),
+                      const SizedBox(width: 48),
                     ],
                   ),
                 ),
@@ -80,30 +83,6 @@ class SettingsPageScaffold extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _HeaderCircleButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onTap;
-
-  const _HeaderCircleButton({required this.icon, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          shape: BoxShape.circle,
-        ),
-        child: Icon(icon, size: 24, color: SettingsTokens.titleColor),
       ),
     );
   }
@@ -172,6 +151,8 @@ class SettingsLabeledField extends StatelessWidget {
   final TextEditingController controller;
   final String hint;
   final Widget? trailingLabel;
+  final bool readOnly;
+  final Widget? suffix;
 
   const SettingsLabeledField({
     super.key,
@@ -179,6 +160,8 @@ class SettingsLabeledField extends StatelessWidget {
     required this.controller,
     required this.hint,
     this.trailingLabel,
+    this.readOnly = false,
+    this.suffix,
   });
 
   @override
@@ -189,12 +172,16 @@ class SettingsLabeledField extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              label,
-              style: GoogleFonts.urbanist(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-                color: SettingsTokens.bodyText,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.urbanist(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: SettingsTokens.bodyText,
+                ),
               ),
             ),
             ?trailingLabel,
@@ -203,6 +190,7 @@ class SettingsLabeledField extends StatelessWidget {
         const SizedBox(height: 6),
         TextField(
           controller: controller,
+          readOnly: readOnly,
           style: GoogleFonts.urbanist(
             fontSize: 15,
             fontWeight: FontWeight.w500,
@@ -214,6 +202,13 @@ class SettingsLabeledField extends StatelessWidget {
               fontSize: 14.5,
               color: const Color(0xFF707985),
             ),
+            suffixIcon: suffix != null
+                ? Padding(
+                    padding: const EdgeInsets.only(right: 14),
+                    child: suffix,
+                  )
+                : null,
+            suffixIconConstraints: const BoxConstraints(minHeight: 0, minWidth: 0),
             filled: true,
             fillColor: Colors.white,
             contentPadding: const EdgeInsets.symmetric(
