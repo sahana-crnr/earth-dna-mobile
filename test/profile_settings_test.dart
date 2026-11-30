@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:earth_dna_mobile/providers/auth_provider.dart';
+import 'package:earth_dna_mobile/providers/shoes_provider.dart';
+import 'package:earth_dna_mobile/screens/profile/profile_screen.dart';
 import 'package:earth_dna_mobile/screens/profile/settings_screen.dart';
 import 'package:earth_dna_mobile/screens/profile/settings_subscreens.dart';
 
@@ -10,6 +12,27 @@ void main() {
   testWidgets('All Profile & Settings sub-screens render cleanly', (
     WidgetTester tester,
   ) async {
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => AuthProvider()),
+          ChangeNotifierProvider(create: (_) => ShoesProvider()),
+        ],
+        child: const MaterialApp(home: ProfileScreen()),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Profile'), findsOneWidget);
+    expect(find.text('No marketplace listings yet'), findsOneWidget);
+
+    await tester.pumpWidget(
+      const MaterialApp(home: AllBadgesScreen(pairCount: 1)),
+    );
+    await tester.pump();
+    expect(find.text('Badges'), findsOneWidget);
+    expect(find.text('Sole Saver'), findsOneWidget);
+    expect(find.text('Unlocked'), findsOneWidget);
+
     await tester.pumpWidget(
       ChangeNotifierProvider(
         create: (_) => AuthProvider(),
@@ -41,22 +64,37 @@ void main() {
     expect(find.text('Add New Address'), findsOneWidget);
     expect(find.text('Save address'), findsOneWidget);
 
-    await tester.pumpWidget(const MaterialApp(home: PayoutsScreen()));
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => ShoesProvider(),
+        child: const MaterialApp(home: PayoutsScreen()),
+      ),
+    );
     await tester.pump();
     expect(find.text('AVAILABLE BALANCE'), findsOneWidget);
-    expect(find.text('\$55.00'), findsOneWidget);
-
-    await tester.pumpWidget(const MaterialApp(home: TaxDocumentsScreen()));
-    await tester.pump();
-    expect(find.text('2026 DONATIONS'), findsOneWidget);
-    expect(find.text('\$87.00'), findsOneWidget);
+    expect(find.text('\$0.00'), findsOneWidget);
+    expect(find.text('No payout history yet'), findsOneWidget);
 
     await tester.pumpWidget(
-      const MaterialApp(
-        home: DonationReceiptScreen(
-          organization: 'Soles4Souls',
-          itemDescription: 'On Running Cloudmonster 2',
-          value: '\$29.00',
+      ChangeNotifierProvider(
+        create: (_) => ShoesProvider(),
+        child: const MaterialApp(home: TaxDocumentsScreen()),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('${DateTime.now().year} DONATIONS'), findsOneWidget);
+    expect(find.text('\$0.00'), findsOneWidget);
+    expect(find.text('No donation receipts yet'), findsOneWidget);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => AuthProvider(),
+        child: const MaterialApp(
+          home: DonationReceiptScreen(
+            organization: 'Soles4Souls',
+            itemDescription: 'On Running Cloudmonster 2',
+            value: '\$29.00',
+          ),
         ),
       ),
     );

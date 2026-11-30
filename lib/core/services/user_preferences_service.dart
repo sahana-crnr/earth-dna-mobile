@@ -33,18 +33,7 @@ class UserPreferencesService {
   static const _connectedKey = 'ed_connected_accounts';
   static const _donorShareKey = 'ed_share_donor_info';
 
-  static const List<SavedAddress> defaultAddresses = [
-    SavedAddress(
-      label: 'Home',
-      line1: '42 Prospect Street',
-      line2: 'Cambridge, MA 02139',
-    ),
-    SavedAddress(
-      label: 'Work',
-      line1: '82 Mercer St, Floor 3',
-      line2: 'New York, NY 10012',
-    ),
-  ];
+  static const List<SavedAddress> defaultAddresses = [];
 
   static Future<List<SavedAddress>> getAddresses() async {
     try {
@@ -98,7 +87,7 @@ class UserPreferencesService {
   }
 
   static Future<Map<String, bool>> getConnectedAccounts() async {
-    final defaults = {'Ebay': true, 'Poshmark': false, 'Depop': false};
+    final defaults = {'Ebay': false, 'Poshmark': false, 'Depop': false};
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_connectedKey);

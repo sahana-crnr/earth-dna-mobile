@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_assets.dart';
 import '../../core/services/user_preferences_service.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/shoes_provider.dart';
 import 'settings_widgets.dart';
 
 // -----------------------------------------------------------------------------
@@ -317,6 +318,40 @@ class _AddressesScreenState extends State<AddressesScreen> {
               ),
             ),
             const SizedBox(height: 16),
+            if (_addresses.isEmpty) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 24,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                  children: [
+                    Text(
+                      'No saved addresses yet',
+                      style: GoogleFonts.urbanist(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: SettingsTokens.darkText,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Add a pickup or return address below.',
+                      style: GoogleFonts.urbanist(
+                        fontSize: 13,
+                        color: SettingsTokens.bodyText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             for (final addr in _addresses) ...[
               Container(
                 padding: const EdgeInsets.all(16),
@@ -627,11 +662,16 @@ class PayoutsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final history = [
-      ('Withdrawal to ••••4821', 'Oct 18, 2026', '\$35.00'),
-      ('Withdrawal to ••••4821', 'Oct 04, 2026', '\$25.00'),
-      ('Withdrawal to ••••4821', 'Sep 22, 2026', '\$30.00'),
-    ];
+    final shoes = Provider.of<ShoesProvider>(context).shoes;
+    final resoldShoes = shoes
+        .where((s) => s.actionTaken.toLowerCase().contains('res'))
+        .toList();
+    final pendingAmount = resoldShoes.fold<double>(0.0, (sum, s) {
+      final minVal = s.resaleMin ?? s.resaleMax ?? 0.0;
+      final maxVal = s.resaleMax ?? s.resaleMin ?? 0.0;
+      return sum + ((minVal + maxVal) / 2.0);
+    });
+    const double availableBalance = 0.0;
 
     return SettingsPageScaffold(
       title: 'Payouts',
@@ -661,7 +701,7 @@ class PayoutsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '\$55.00',
+                    '\$${availableBalance.toStringAsFixed(2)}',
                     style: GoogleFonts.instrumentSans(
                       fontSize: 44,
                       fontWeight: FontWeight.w500,
@@ -674,7 +714,9 @@ class PayoutsScreen extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Text(
-                          '\$30.00 pending · clears Oct 30',
+                          pendingAmount > 0
+                              ? '\$${pendingAmount.toStringAsFixed(2)} est. from ${resoldShoes.length} resold pair${resoldShoes.length == 1 ? '' : 's'}'
+                              : '\$0.00 pending',
                           style: GoogleFonts.urbanist(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w500,
@@ -699,7 +741,9 @@ class PayoutsScreen extends StatelessWidget {
                         onPressed: () {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('Withdrawal initiated to ••••4821'),
+                              content: Text(
+                                'No available balance to withdraw yet',
+                              ),
                             ),
                           );
                         },
@@ -754,7 +798,7 @@ class PayoutsScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Bank Account ••••4821',
+                          'No payout method linked',
                           style: GoogleFonts.urbanist(
                             fontSize: 15.5,
                             fontWeight: FontWeight.w600,
@@ -762,7 +806,7 @@ class PayoutsScreen extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          'Instant transfers enabled',
+                          'Link a bank account to receive resale payouts',
                           style: GoogleFonts.urbanist(
                             fontSize: 13,
                             color: SettingsTokens.bodyText,
@@ -771,12 +815,23 @@ class PayoutsScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Text(
-                    'Change',
-                    style: GoogleFonts.urbanist(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: SettingsTokens.greenAccent,
+                  GestureDetector(
+                    onTap: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Bank account linking will be available when payouts launch',
+                          ),
+                        ),
+                      );
+                    },
+                    child: Text(
+                      'Link',
+                      style: GoogleFonts.urbanist(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: SettingsTokens.greenAccent,
+                      ),
                     ),
                   ),
                 ],
@@ -794,65 +849,95 @@ class PayoutsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Container(
+              width: double.infinity,
+              padding: resoldShoes.isEmpty
+                  ? const EdgeInsets.symmetric(horizontal: 16, vertical: 24)
+                  : EdgeInsets.zero,
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: Column(
-                children: List.generate(history.length, (i) {
-                  final row = history[i];
-                  return Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 14,
+              child: resoldShoes.isEmpty
+                  ? Column(
+                      children: [
+                        Text(
+                          'No payout history yet',
+                          style: GoogleFonts.urbanist(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: SettingsTokens.darkText,
+                          ),
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        const SizedBox(height: 4),
+                        Text(
+                          'Completed resale payouts will appear here.',
+                          style: GoogleFonts.urbanist(
+                            fontSize: 13,
+                            color: SettingsTokens.bodyText,
+                          ),
+                        ),
+                      ],
+                    )
+                  : Column(
+                      children: List.generate(resoldShoes.length, (i) {
+                        final shoe = resoldShoes[i];
+                        return Column(
                           children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 14,
+                              ),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text(
-                                    row.$1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.urbanist(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w600,
-                                      color: SettingsTokens.darkText,
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '${shoe.brand} ${shoe.model}',
+                                          overflow: TextOverflow.ellipsis,
+                                          style: GoogleFonts.urbanist(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w600,
+                                            color: SettingsTokens.darkText,
+                                          ),
+                                        ),
+                                        Text(
+                                          'Resale pending payout',
+                                          overflow: TextOverflow.ellipsis,
+                                          style: GoogleFonts.urbanist(
+                                            fontSize: 12.5,
+                                            color: SettingsTokens.bodyText,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
+                                  const SizedBox(width: 8),
                                   Text(
-                                    row.$2,
-                                    overflow: TextOverflow.ellipsis,
+                                    shoe.resaleValueFormatted ?? '\$0.00',
                                     style: GoogleFonts.urbanist(
-                                      fontSize: 12.5,
-                                      color: SettingsTokens.bodyText,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                      color: SettingsTokens.darkText,
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            Text(
-                              row.$3,
-                              style: GoogleFonts.urbanist(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: SettingsTokens.darkText,
+                            if (i < resoldShoes.length - 1)
+                              const Divider(
+                                height: 1,
+                                color: Color(0xFFF0F2F7),
                               ),
-                            ),
                           ],
-                        ),
-                      ),
-                      if (i < history.length - 1)
-                        const Divider(height: 1, color: Color(0xFFF0F2F7)),
-                    ],
-                  );
-                }),
-              ),
+                        );
+                      }),
+                    ),
             ),
           ],
         ),
@@ -875,12 +960,29 @@ class _TaxDocumentsScreenState extends State<TaxDocumentsScreen> {
   bool _shareDonorInfo = true;
 
   @override
+  void initState() {
+    super.initState();
+    _loadShareDonorInfo();
+  }
+
+  Future<void> _loadShareDonorInfo() async {
+    final saved = await UserPreferencesService.getShareDonorInfo();
+    if (mounted) {
+      setState(() => _shareDonorInfo = saved);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final receipts = [
-      ('Soles4Souls', 'On Running Cloudmonster 2', '\$29.00'),
-      ('Soles4Souls', 'Nike Air Max 90', '\$32.00'),
-      ('Soles4Souls', 'adidas Samba OG', '\$26.00'),
-    ];
+    final shoes = Provider.of<ShoesProvider>(context).shoes;
+    final donatedShoes = shoes
+        .where((s) => s.actionTaken.toLowerCase().contains('donat'))
+        .toList();
+    final totalValue = donatedShoes.fold<double>(0.0, (sum, s) {
+      final minVal = s.resaleMin ?? s.resaleMax ?? 0.0;
+      final maxVal = s.resaleMax ?? s.resaleMin ?? 0.0;
+      return sum + ((minVal + maxVal) / 2.0);
+    });
 
     return SettingsPageScaffold(
       title: 'Tax Documents',
@@ -903,7 +1005,7 @@ class _TaxDocumentsScreenState extends State<TaxDocumentsScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '2026 DONATIONS',
+                        '${DateTime.now().year} DONATIONS',
                         style: GoogleFonts.spaceGrotesk(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
@@ -920,7 +1022,7 @@ class _TaxDocumentsScreenState extends State<TaxDocumentsScreen> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          '3 RECEIPTS',
+                          '${donatedShoes.length} ${donatedShoes.length == 1 ? 'RECEIPT' : 'RECEIPTS'}',
                           style: GoogleFonts.spaceGrotesk(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
@@ -932,7 +1034,7 @@ class _TaxDocumentsScreenState extends State<TaxDocumentsScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '\$87.00',
+                    '\$${totalValue.toStringAsFixed(2)}',
                     style: GoogleFonts.instrumentSans(
                       fontSize: 44,
                       fontWeight: FontWeight.w500,
@@ -953,8 +1055,12 @@ class _TaxDocumentsScreenState extends State<TaxDocumentsScreen> {
                     leadingIcon: Icons.description_rounded,
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('2026 Tax Summary PDF downloaded'),
+                        SnackBar(
+                          content: Text(
+                            donatedShoes.isEmpty
+                                ? 'No donation receipts to export yet'
+                                : 'Tax summary prepared for ${donatedShoes.length} donation${donatedShoes.length == 1 ? '' : 's'}',
+                          ),
                         ),
                       );
                     },
@@ -977,62 +1083,96 @@ class _TaxDocumentsScreenState extends State<TaxDocumentsScreen> {
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
               clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: List.generate(receipts.length, (i) {
-                  final r = receipts[i];
-                  return Column(
-                    children: [
-                      ListTile(
-                        title: Text(
-                          r.$1,
-                          style: GoogleFonts.urbanist(
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w600,
-                            color: SettingsTokens.darkText,
-                          ),
-                        ),
-                        subtitle: Text(
-                          r.$2,
-                          style: GoogleFonts.urbanist(
-                            fontSize: 13,
-                            color: SettingsTokens.bodyText,
-                          ),
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
+              child: donatedShoes.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 24,
+                      ),
+                      child: Center(
+                        child: Column(
                           children: [
                             Text(
-                              r.$3,
+                              'No donation receipts yet',
                               style: GoogleFonts.urbanist(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w700,
-                                color: SettingsTokens.greenAccent,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: SettingsTokens.darkText,
                               ),
                             ),
-                            const SizedBox(width: 6),
-                            const Icon(
-                              Icons.chevron_right_rounded,
-                              size: 20,
-                              color: SettingsTokens.bodyText,
+                            const SizedBox(height: 4),
+                            Text(
+                              'Donate a pair to generate your first tax receipt.',
+                              style: GoogleFonts.urbanist(
+                                fontSize: 13,
+                                color: SettingsTokens.bodyText,
+                              ),
                             ),
                           ],
                         ),
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => DonationReceiptScreen(
-                              organization: r.$1,
-                              itemDescription: r.$2,
-                              value: r.$3,
-                            ),
-                          ),
-                        ),
                       ),
-                      if (i < receipts.length - 1)
-                        const Divider(height: 1, color: Color(0xFFF0F2F7)),
-                    ],
-                  );
-                }),
-              ),
+                    )
+                  : Column(
+                      children: List.generate(donatedShoes.length, (i) {
+                        final shoe = donatedShoes[i];
+                        final itemDesc = '${shoe.brand} ${shoe.model}';
+                        final value = shoe.resaleValueFormatted ?? '\$0.00';
+                        return Column(
+                          children: [
+                            ListTile(
+                              title: Text(
+                                'Soles4Souls',
+                                style: GoogleFonts.urbanist(
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: SettingsTokens.darkText,
+                                ),
+                              ),
+                              subtitle: Text(
+                                itemDesc,
+                                style: GoogleFonts.urbanist(
+                                  fontSize: 13,
+                                  color: SettingsTokens.bodyText,
+                                ),
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    value,
+                                    style: GoogleFonts.urbanist(
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: SettingsTokens.greenAccent,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  const Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 20,
+                                    color: SettingsTokens.bodyText,
+                                  ),
+                                ],
+                              ),
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => DonationReceiptScreen(
+                                    organization: 'Soles4Souls',
+                                    itemDescription: itemDesc,
+                                    value: value,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (i < donatedShoes.length - 1)
+                              const Divider(
+                                height: 1,
+                                color: Color(0xFFF0F2F7),
+                              ),
+                          ],
+                        );
+                      }),
+                    ),
             ),
 
             const SizedBox(height: 24),
@@ -1080,7 +1220,10 @@ class _TaxDocumentsScreenState extends State<TaxDocumentsScreen> {
                     value: _shareDonorInfo,
                     activeThumbColor: Colors.white,
                     activeTrackColor: SettingsTokens.toggleGreen,
-                    onChanged: (v) => setState(() => _shareDonorInfo = v),
+                    onChanged: (v) {
+                      setState(() => _shareDonorInfo = v);
+                      UserPreferencesService.saveShareDonorInfo(v);
+                    },
                   ),
                 ],
               ),
@@ -1122,9 +1265,17 @@ class DonationReceiptScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final user = Provider.of<AuthProvider>(context).currentUser;
+    final donorName = (user?.fullName.trim().isNotEmpty == true)
+        ? user!.fullName
+        : 'Member';
+    final donorEmail = (user?.email.trim().isNotEmpty == true)
+        ? user!.email
+        : '—';
+
     final rows = [
-      ('Donor Name', 'John Doe', false),
-      ('Email Address', 'john.doe@email.com', false),
+      ('Donor Name', donorName, false),
+      ('Email Address', donorEmail, false),
       ('Item Description', itemDescription, false),
       ('Est. Market Value', value, true),
       ('Organization', organization, false),
@@ -1323,6 +1474,37 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   bool _emailCommunity = false;
 
   @override
+  void initState() {
+    super.initState();
+    _loadPrefs();
+  }
+
+  Future<void> _loadPrefs() async {
+    final prefs = await UserPreferencesService.getNotificationPrefs();
+    if (!mounted) return;
+    setState(() {
+      _pickups = prefs['pickups'] ?? true;
+      _marketplace = prefs['marketplace'] ?? true;
+      _scanUpdates = prefs['scan_updates'] ?? true;
+      _badges = prefs['badges'] ?? true;
+      _emailReceipts = prefs['email_receipts'] ?? true;
+      _emailCommunity = prefs['email_community'] ?? false;
+    });
+  }
+
+  Future<void> _updatePref(VoidCallback apply) async {
+    setState(apply);
+    await UserPreferencesService.saveNotificationPrefs({
+      'pickups': _pickups,
+      'marketplace': _marketplace,
+      'scan_updates': _scanUpdates,
+      'badges': _badges,
+      'email_receipts': _emailReceipts,
+      'email_community': _emailCommunity,
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     return SettingsPageScaffold(
       title: 'Notifications',
@@ -1350,28 +1532,28 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     'Pickups & Drop-offs',
                     'Reminders for scheduled shoe pickups',
                     _pickups,
-                    (v) => setState(() => _pickups = v),
+                    (v) => _updatePref(() => _pickups = v),
                   ),
                   const Divider(height: 1, color: Color(0xFFF0F2F7)),
                   _toggleRow(
                     'Marketplace Activity',
                     'Offers, sales, and shipping updates',
                     _marketplace,
-                    (v) => setState(() => _marketplace = v),
+                    (v) => _updatePref(() => _marketplace = v),
                   ),
                   const Divider(height: 1, color: Color(0xFFF0F2F7)),
                   _toggleRow(
                     'Scan & ShoeDNA Updates',
                     'When shoe identification finishes',
                     _scanUpdates,
-                    (v) => setState(() => _scanUpdates = v),
+                    (v) => _updatePref(() => _scanUpdates = v),
                   ),
                   const Divider(height: 1, color: Color(0xFFF0F2F7)),
                   _toggleRow(
                     'Badges & Milestones',
                     'Circularity achievements and XP',
                     _badges,
-                    (v) => setState(() => _badges = v),
+                    (v) => _updatePref(() => _badges = v),
                   ),
                 ],
               ),
@@ -1396,14 +1578,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     'Receipts',
                     'Donation confirmations & payout summaries',
                     _emailReceipts,
-                    (v) => setState(() => _emailReceipts = v),
+                    (v) => _updatePref(() => _emailReceipts = v),
                   ),
                   const Divider(height: 1, color: Color(0xFFF0F2F7)),
                   _toggleRow(
                     'Community & Tips',
                     'Monthly sustainability impact stories',
                     _emailCommunity,
-                    (v) => setState(() => _emailCommunity = v),
+                    (v) => _updatePref(() => _emailCommunity = v),
                   ),
                 ],
               ),
@@ -1447,17 +1629,151 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 // -----------------------------------------------------------------------------
 // 6. Help & Support (4086:3106)
 // -----------------------------------------------------------------------------
-class HelpSupportScreen extends StatelessWidget {
+class HelpSupportScreen extends StatefulWidget {
   const HelpSupportScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    const topics = [
+  State<HelpSupportScreen> createState() => _HelpSupportScreenState();
+}
+
+class _HelpSupportScreenState extends State<HelpSupportScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+
+  static const _articles = [
+    (
       'How ShoeDNA™ scanning works',
+      'Take clear photos of your shoes from the recommended angles. ShoeDNA™ identifies the brand, model, materials, and condition to suggest repair, resale, donation, or recycling.',
+    ),
+    (
       'Condition grading & resale estimates',
+      'Condition is graded based on upper wear, outsole tread, and midsole creasing. Resale estimates reflect recent secondary market listings for comparable condition.',
+    ),
+    (
       'Scheduling a donation pickup',
+      'Choose Donate from a shoe profile or the Home quick actions, select a partner organization, and confirm your saved pickup address.',
+    ),
+    (
       'Payouts & tax receipts',
-    ];
+      'Completed resale payouts appear in Payouts once your payout method is linked. Tax receipts for eligible 501(c)(3) donations are stored in Tax Documents.',
+    ),
+  ];
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _showArticle(String title, String body) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          title,
+          style: GoogleFonts.instrumentSans(
+            fontWeight: FontWeight.w600,
+            color: SettingsTokens.darkText,
+          ),
+        ),
+        content: Text(
+          body,
+          style: GoogleFonts.urbanist(
+            fontSize: 14,
+            height: 1.45,
+            color: SettingsTokens.bodyText,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showSupportDialog({required bool isIssueReport}) {
+    final controller = TextEditingController();
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          isIssueReport ? 'Report an Issue' : 'Contact Support',
+          style: GoogleFonts.instrumentSans(
+            fontWeight: FontWeight.w600,
+            color: SettingsTokens.darkText,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              isIssueReport
+                  ? 'Describe the issue you encountered and we will look into it.'
+                  : 'Send a message to our support team (support@earthdna.app).',
+              style: GoogleFonts.urbanist(
+                fontSize: 13.5,
+                color: SettingsTokens.bodyText,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              maxLines: 3,
+              decoration: InputDecoration(
+                hintText: isIssueReport
+                    ? 'What happened?'
+                    : 'How can we help?',
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: SettingsTokens.limeGreen,
+              foregroundColor: SettingsTokens.darkText,
+              elevation: 0,
+            ),
+            onPressed: () {
+              final text = controller.text.trim();
+              if (text.isEmpty) return;
+              Navigator.of(ctx).pop();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    isIssueReport
+                        ? 'Issue report noted. Thank you!'
+                        : 'Message received. Our team will reply by email.',
+                  ),
+                ),
+              );
+            },
+            child: const Text('Send'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final q = _query.trim().toLowerCase();
+    final filtered = q.isEmpty
+        ? _articles
+        : _articles
+            .where((a) =>
+                a.$1.toLowerCase().contains(q) ||
+                a.$2.toLowerCase().contains(q))
+            .toList();
 
     return SettingsPageScaffold(
       title: 'Help & Support',
@@ -1481,12 +1797,25 @@ class HelpSupportScreen extends StatelessWidget {
                     color: Color(0xFF707985),
                   ),
                   const SizedBox(width: 10),
-                  Text(
-                    'Search help articles',
-                    style: GoogleFonts.urbanist(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                      color: const Color(0xFF707985),
+                  Expanded(
+                    child: TextField(
+                      controller: _searchController,
+                      onChanged: (v) => setState(() => _query = v),
+                      style: GoogleFonts.urbanist(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                        color: SettingsTokens.darkText,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'Search help articles',
+                        hintStyle: GoogleFonts.urbanist(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                          color: const Color(0xFF707985),
+                        ),
+                        border: InputBorder.none,
+                        isDense: true,
+                      ),
                     ),
                   ),
                 ],
@@ -1506,32 +1835,52 @@ class HelpSupportScreen extends StatelessWidget {
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
               clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: List.generate(topics.length, (i) {
-                  return Column(
-                    children: [
-                      ListTile(
-                        title: Text(
-                          topics[i],
+              child: filtered.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 20,
+                      ),
+                      child: Center(
+                        child: Text(
+                          'No matching help articles',
                           style: GoogleFonts.urbanist(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w500,
-                            color: SettingsTokens.darkText,
+                            fontSize: 14,
+                            color: SettingsTokens.bodyText,
                           ),
                         ),
-                        trailing: const Icon(
-                          Icons.chevron_right_rounded,
-                          size: 20,
-                          color: SettingsTokens.bodyText,
-                        ),
-                        onTap: () {},
                       ),
-                      if (i < topics.length - 1)
-                        const Divider(height: 1, color: Color(0xFFF0F2F7)),
-                    ],
-                  );
-                }),
-              ),
+                    )
+                  : Column(
+                      children: List.generate(filtered.length, (i) {
+                        final article = filtered[i];
+                        return Column(
+                          children: [
+                            ListTile(
+                              title: Text(
+                                article.$1,
+                                style: GoogleFonts.urbanist(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w500,
+                                  color: SettingsTokens.darkText,
+                                ),
+                              ),
+                              trailing: const Icon(
+                                Icons.chevron_right_rounded,
+                                size: 20,
+                                color: SettingsTokens.bodyText,
+                              ),
+                              onTap: () => _showArticle(article.$1, article.$2),
+                            ),
+                            if (i < filtered.length - 1)
+                              const Divider(
+                                height: 1,
+                                color: Color(0xFFF0F2F7),
+                              ),
+                          ],
+                        );
+                      }),
+                    ),
             ),
             const SizedBox(height: 24),
             Text(
@@ -1543,53 +1892,56 @@ class HelpSupportScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFE9F6D1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.chat_bubble_outline_rounded,
-                      size: 20,
-                      color: SettingsTokens.greenAccent,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Chat With Us',
-                          style: GoogleFonts.urbanist(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: SettingsTokens.darkText,
-                          ),
+            Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => _showSupportDialog(isIssueReport: false),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFE9F6D1),
+                          shape: BoxShape.circle,
                         ),
-                        Text(
-                          'Typical reply in a few minutes',
-                          style: GoogleFonts.urbanist(
-                            fontSize: 13.5,
-                            color: SettingsTokens.bodyText,
-                          ),
+                        child: const Icon(
+                          Icons.chat_bubble_outline_rounded,
+                          size: 20,
+                          color: SettingsTokens.greenAccent,
                         ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Chat With Us',
+                              style: GoogleFonts.urbanist(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: SettingsTokens.darkText,
+                              ),
+                            ),
+                            Text(
+                              'Typical reply in a few minutes',
+                              style: GoogleFonts.urbanist(
+                                fontSize: 13.5,
+                                color: SettingsTokens.bodyText,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right_rounded),
+                    ],
                   ),
-                  const Icon(Icons.chevron_right_rounded),
-                ],
+                ),
               ),
             ),
             const SizedBox(height: 10),
@@ -1611,7 +1963,7 @@ class HelpSupportScreen extends StatelessWidget {
                   ),
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () {},
+                onTap: () => _showSupportDialog(isIssueReport: true),
               ),
             ),
             const SizedBox(height: 24),
